@@ -8,7 +8,14 @@
       "description": "Live decode/prefill speed, TTFT percentiles, cache hit, queue and slot status for gufo serve instances (Prometheus /metrics).",
       "author": "sawaichi9527",
       "repository": "https://github.com/sawaichi9527/token-monitor-gufo-plugin",
-      "readmePaths": { "en": "README.md", "zh-TW": "README.zh-TW.md" },
+      "readmePaths": {
+        "en": "README.md",
+        "zh-TW": "README.zh-TW.md",
+        "zh-CN": "README.zh-CN.md",
+        "ko": "README.ko.md",
+        "ja": "README.ja.md",
+        "pt-BR": "README.pt-BR.md"
+      },
       "versions": [
         {
           "version": "1.1.1",

@@ -1,0 +1,150 @@
+{
+  "tmApi": 1,
+  "id": "gufo-monitor",
+  "name": { "en": "Gufo Monitor", "zh-TW": "Gufo 監控" },
+  "version": "1.1.1",
+  "description": {
+    "en": "Live decode/prefill speed, token throughput and slot status from one or more gufo serve instances (Prometheus /metrics).",
+    "zh-TW": "一個或多個 gufo serve 实例的即時解碼/預填速度、token 吞吐與工作槽狀態（Prometheus /metrics）。"
+  },
+  "ui": "ui.mjs",
+  "backend": "backend.cjs",
+  "css": ["panel.css"],
+  "files": ["ui.mjs", "backend.cjs", "panel.css"],
+  "views": [
+    {
+      "id": "gufo",
+      "title": { "en": "Gufo Monitor", "zh-TW": "Gufo 監控" },
+      "surfaces": ["home", "page", "notch"],
+      "defaultSurfaces": ["page"]
+    }
+  ],
+  "background": true,
+  "backgroundDescription": {
+    "en": "Polls each configured gufo instance's /metrics, /slots and /props endpoints every few seconds while a Gufo Monitor view is visible.",
+    "zh-TW": "當 Gufo 監控視圖可見時，每數秒輪詢各設定 gufo 实例的 /metrics、/slots 與 /props 端點。"
+  },
+  "defaults": {
+    "background": true
+  },
+  "settings": {
+    "version": 7,
+    "migrations": [
+      { "fromVersion": 1, "renames": { "gufoUrl": "gufoUrls" } },
+      { "fromVersion": 6, "renames": { "pollSeconds": "idlePollSec" } }
+    ],
+    "fields": [
+      {
+        "id": "gufoUrls",
+        "type": "string",
+        "label": {
+          "en": "Gufo base URLs (one per line, or comma-separated)",
+          "zh-TW": "Gufo 基礎 URL（每行一個，或以逗號分隔）"
+        },
+        "description": {
+          "en": "One entry per gufo service, e.g. http://192.168.1.50:8080 and http://192.168.1.50:8081. Gufo has no auth; check firewall/reverse proxy.",
+          "zh-TW": "每個 gufo 服務一個，例如 http://192.168.1.50:8080 與 http://192.168.1.50:8081。Gufo 預設無 auth，請確認防火牆/反向代理設定。"
+        },
+        "default": "http://127.0.0.1:8080",
+        "maxLength": 4096
+      },
+      {
+        "id": "idlePollSec",
+        "type": "number",
+        "label": {
+          "en": "Idle poll interval (seconds)",
+          "zh-TW": "閒置輪詢間隔（秒）"
+        },
+        "description": {
+          "en": "Poll interval while idle. When any activity is detected polling switches to 1s immediately; after activity stops, fast polling is held for ~this many seconds, then returns to this interval. 0 = disable adaptive polling (always 1s).",
+          "zh-TW": "閒置狀態的輪詢間隔。偵測到活動立即切 1s 快速輪詢；活動停止後 fast 轮询维持約此秒数，再回到此間隔。0 = 关闭自适应，恒定 1s 轮询。"
+        },
+        "default": 5,
+        "integer": true,
+        "min": 0,
+        "max": 60
+      },
+      {
+        "id": "showRaw",
+        "type": "boolean",
+        "label": { "en": "Show raw /metrics dump", "zh-TW": "顯示原始 /metrics 內容" },
+        "description": {
+          "en": "Lists all raw /metrics samples at the bottom of each target panel, for checking metric names.",
+          "zh-TW": "在每個目標面板底部列出 gufo /metrics 的全部原始樣本，用來核對指標名稱。"
+        },
+        "default": false
+      },
+      {
+        "id": "ingestEnabled",
+        "type": "boolean",
+        "label": {
+          "en": "Publish usage to hub (native TOTAL)",
+          "zh-TW": "將用量發布到 hub（納入原生 TOTAL）"
+        },
+        "description": {
+          "en": "Wraps gufo engine token usage as a synthetic device summary and POSTs it to the token-monitor hub so native TOTAL TOKENS includes gufo. Enable a hub under Multi-device Sync first.",
+          "zh-TW": "把 gufo 引擎的 token 用量包成一份虛擬裝置摘要 POST 到 token-monitor hub，讓原生 TOTAL TOKENS 納入 gufo。需先在任何一台 widget 開啟 Multi-device Sync 的 hub。"
+        },
+        "default": false
+      },
+      {
+        "id": "hubUrl",
+        "type": "string",
+        "label": { "en": "Hub URL", "zh-TW": "Hub URL" },
+        "description": {
+          "en": "token-monitor hub address, e.g. http://192.168.23.207:17321 (shown by Host hub on this device).",
+          "zh-TW": "token-monitor hub 位址，例如 http://192.168.23.207:17321（widget 的 Host hub on this device 會顯示）。"
+        },
+        "default": "",
+        "maxLength": 512
+      },
+      {
+        "id": "hubSecret",
+        "type": "string",
+        "label": { "en": "Hub secret", "zh-TW": "Hub 密鑰" },
+        "description": {
+          "en": "The hub's shared secret (Bearer token).",
+          "zh-TW": "hub 的共用 secret（Bearer token）。"
+        },
+        "default": "",
+        "maxLength": 512
+      },
+      {
+        "id": "ingestDeviceId",
+        "type": "string",
+        "label": { "en": "Ingest device ID", "zh-TW": "Ingest 裝置 ID" },
+        "description": {
+          "en": "Synthetic device ID, default gufo-engine. Keep it distinct from the local widget's device record.",
+          "zh-TW": "虛擬裝置 ID，預設 gufo-engine。避免與本機 widget 的裝置記錄互相覆蓋。"
+        },
+        "default": "gufo-engine",
+        "maxLength": 128
+      },
+      {
+        "id": "ingestIntervalSec",
+        "type": "number",
+        "label": { "en": "Ingest interval (seconds)", "zh-TW": "Ingest 間隔（秒）" },
+        "default": 60,
+        "integer": true,
+        "min": 30,
+        "max": 3600
+      },
+      {
+        "id": "smoothingTauSec",
+        "type": "number",
+        "label": {
+          "en": "Speed smoothing time constant (seconds)",
+          "zh-TW": "速度平滑時間常數（秒）"
+        },
+        "description": {
+          "en": "EMA time constant: larger is smoother but slower. 0 disables smoothing (instantaneous values). Default 6.",
+          "zh-TW": "EMA 平滑時間常數 τ：越大越平滑、反應越慢。0 = 關閉平滑（顯示瞬時值）。預設 6。"
+        },
+        "default": 6,
+        "integer": true,
+        "min": 0,
+        "max": 60
+      }
+    ]
+  }
+}

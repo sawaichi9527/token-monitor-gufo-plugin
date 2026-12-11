@@ -1,0 +1,141 @@
+/* Gufo Monitor plugin styles. Uses currentColor so it follows host themes. */
+
+.gm-root {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.gm-target {
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.gm-target-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.gm-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.gm-dot-ok {
+  background: #2e9e5b;
+}
+
+.gm-dot-warn {
+  background: #d9a514;
+}
+
+.gm-dot-err {
+  background: #d05353;
+}
+
+.gm-target-title {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.gm-target-sub {
+  opacity: 0.6;
+  font-size: 11px;
+}
+
+.gm-status {
+  font-size: 11px;
+  margin-bottom: 8px;
+}
+
+.gm-status-ok {
+  color: #2e9e5b;
+}
+
+.gm-status-err {
+  color: #d05353;
+}
+
+.gm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.gm-card {
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.gm-card-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.65;
+}
+
+.gm-card-value {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Uniform smaller size for the multi-value TTFT card (mean,p50,p95,p99).
+   11px keeps four padded fields on one line; white-space: pre preserves the
+   alignment padding spaces, which HTML would otherwise collapse. */
+.gm-card-value-tri {
+  font-size: 11px;
+  white-space: pre;
+}
+
+/* Small inline addition next to a card value (same line, no height growth). */
+.gm-card-sub {
+  font-size: 10px;
+  font-weight: 400;
+  opacity: 0.65;
+  margin-left: 6px;
+  letter-spacing: 0;
+}
+
+.gm-card-hint {
+  font-size: 10px;
+  opacity: 0.55;
+}
+
+.gm-seg {
+  cursor: help;
+}
+
+.gm-tokens,
+.gm-slots {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+
+.gm-hint {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.gm-raw {
+  margin-top: 8px;
+  font-size: 11px;
+}
+
+.gm-raw pre {
+  max-height: 240px;
+  overflow: auto;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  border-radius: 6px;
+  padding: 6px;
+  white-space: pre;
+}
