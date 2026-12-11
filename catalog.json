@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "title": { "en": "Gufo Monitor plugins", "zh-TW": "Gufo 監控外掛" },
+  "plugins": [
+    {
+      "id": "gufo-monitor",
+      "name": "Gufo Monitor",
+      "description": "Live decode/prefill speed, TTFT percentiles, cache hit, queue and slot status for gufo serve instances (Prometheus /metrics).",
+      "author": "sawaichi9527",
+      "repository": "https://github.com/sawaichi9527/token-monitor-gufo-plugin",
+      "readmePaths": { "en": "README.md", "zh-TW": "README.zh-TW.md" },
+      "versions": [
+        {
+          "version": "1.1.1",
+          "types": ["widget", "page"],
+          "url": "https://raw.githubusercontent.com/sawaichi9527/token-monitor-gufo-plugin/main/dist/gufo-monitor-1.1.1.tmplugin",
+          "sha256": "e6bda14fd099270d98fa91e0a8264cc6b5273ce37ce110c50d109134f01f33ae",
+          "engines": { "tokenMonitor": ">=0.80.0" },
+          "changelog": "First public release: adaptive polling, six-card live dashboard (decode/prefill/queue/TTFT/cache/slots), self-ingest to token-monitor hub."
+        }
+      ]
+    }
+  ]
+}
