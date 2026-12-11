@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+Docs/metadata sync release: six-locale READMEs/CHANGELOGs, self-hosted catalog packaging, bilingual repo front page. No runtime changes.
+
 ## 1.1.1
 
 First public release.

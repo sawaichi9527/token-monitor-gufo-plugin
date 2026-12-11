@@ -2,7 +2,7 @@
   "tmApi": 1,
   "id": "gufo-monitor",
   "name": { "en": "Gufo Monitor", "zh-TW": "Gufo 監控" },
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": {
     "en": "Live decode/prefill speed, token throughput and slot status from one or more gufo serve instances (Prometheus /metrics).",
     "zh-TW": "一個或多個 gufo serve 实例的即時解碼/預填速度、token 吞吐與工作槽狀態（Prometheus /metrics）。"

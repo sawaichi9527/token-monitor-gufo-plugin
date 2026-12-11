@@ -18,6 +18,14 @@
       },
       "versions": [
         {
+          "version": "1.1.2",
+          "types": ["widget", "page"],
+          "url": "https://raw.githubusercontent.com/sawaichi9527/token-monitor-gufo-plugin/main/dist/gufo-monitor-1.1.2.tmplugin",
+          "sha256": "e39a521cbfdf06a0bb13aee360d709b7a32af97ec650f0ab3750a0e3441c567b",
+          "engines": { "tokenMonitor": ">=0.80.0" },
+          "changelog": "Docs/metadata sync release: six-locale READMEs/CHANGELOGs, custom catalog packaging, bilingual repo front page. No runtime changes."
+        },
+        {
           "version": "1.1.1",
           "types": ["widget", "page"],
           "url": "https://raw.githubusercontent.com/sawaichi9527/token-monitor-gufo-plugin/main/dist/gufo-monitor-1.1.1.tmplugin",

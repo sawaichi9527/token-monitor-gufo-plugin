@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+文件/後設資料同步版：六語 README/CHANGELOG、自架 catalog 打包（catalog.json＋.tmplugin）、repo 首頁雙語。執行檔無變更。
+
 ## 1.1.1
 
 首次公開版本。

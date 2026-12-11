@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+Docs/metadata sync release: six-locale READMEs and CHANGELOGs, custom catalog packaging (self-hosted catalog.json + .tmplugin), bilingual repo front page. No runtime changes.
+
 ## 1.1.1
 
 First public release.
