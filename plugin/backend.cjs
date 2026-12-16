@@ -173,6 +173,12 @@ const PREFILL_PLAUSIBLE_MAX = 3500;
 // client keepalives) fall below this and must not reset idle state.
 const MIN_LIVE_ACTIVITY = 30;
 
+// Minimum tokens in a poll window for a rate to be shown as live. With the
+// active-time denominator a tiny keepalive ping (5-16 tokens in ~0.2s) would
+// compute a high tok/s and flash the card; real generation bursts are far
+// larger, so sub-threshold token deltas are treated as idle for display.
+const MIN_BURST_TOKENS = 20;
+
 // ---------------------------------------------------------------------------
 // Prometheus text parsing
 // ---------------------------------------------------------------------------
@@ -734,6 +740,8 @@ exports.activate = async ({ publish, host, log, dataDirectory }) => {
         );
         stateDirty = true;
       }
+      // Remember per-window token deltas for the display gate below.
+      target._burst = { decode: dOutput, prefill: dPrompt };
     }
     // Debounce state writes: at 1s polling, writing every tick is waste.
     if (stateDirty && dataDirectory && Date.now() - lastStateSave >= 5000) {
@@ -759,10 +767,19 @@ exports.activate = async ({ publish, host, log, dataDirectory }) => {
       for (const key of Object.keys(clamps)) {
         const raw = r[key];
         const prev = sm[key];
-        if (Number.isFinite(raw) && raw > 0) {
+        const burst = target._burst || {};
+        const burstTokens = key === 'decodeTokPerSecond' ? burst.decode : burst.prefill;
+        // Tiny bursts (keepalive pings) are noise for display: treat as idle
+        // even though active-time math would give them a high instantaneous
+        // rate.
+        const meaningful =
+          !Number.isFinite(burstTokens) || burstTokens >= MIN_BURST_TOKENS;
+        if (Number.isFinite(raw) && raw > 0 && meaningful) {
           const clamped = Math.min(raw, clamps[key]);
+          // Fast attack: when the smoother is at/near zero (idle), jump to the
+          // measured rate immediately instead of climbing for several seconds.
           const next =
-            prev === undefined || !Number.isFinite(prev) || alpha >= 1
+            prev === undefined || !Number.isFinite(prev) || alpha >= 1 || prev <= 0.5
               ? clamped
               : prev + alpha * (clamped - prev);
           sm[key] = next;
@@ -773,11 +790,19 @@ exports.activate = async ({ publish, host, log, dataDirectory }) => {
           sm[key] = next;
           r[`${key}Smoothed`] = Math.round(next * 10) / 10;
         } else {
-          r[`${key}Smoothed`] = Number.isFinite(raw) ? Math.round(raw * 10) / 10 : null;
+          // No previous smoothed value: seed with 0 when the raw rate was
+          // suppressed as a tiny burst, otherwise mirror the raw value.
+          r[`${key}Smoothed`] =
+            Number.isFinite(raw) && !(raw > 0 && !meaningful)
+              ? Math.round(raw * 10) / 10
+              : Number.isFinite(raw)
+                ? 0
+                : null;
         }
       }
       sm.lastTs = payload.ts;
       smoothByTarget.set(target.base, sm);
+      delete target._burst;
     }
 
     // Track last-active-slot timestamps so the UI can tell "idle now" from

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.4
+
+active-time 改動後的顯示修飾。
+
+- 每輪 poll 少於 20 token 的微小 burst 不再讓解碼/預填卡閃動——active-time 分母下，保活 ping（約 0.2 秒 5–16 token）會算出高 tok/s 而通過顯示門檻。
+- 真實 burst 改為立即顯示（从零快速 attack），不再需要數秒爬過 EMA 門檻；衰減仍維持緩慢。
+
 ## 1.1.3
 
 高快取、短 burst 流量下的吞吐準確性。

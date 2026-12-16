@@ -18,6 +18,14 @@
       },
       "versions": [
         {
+          "version": "1.1.4",
+          "types": ["widget", "page"],
+          "url": "https://raw.githubusercontent.com/sawaichi9527/token-monitor-gufo-plugin/main/dist/gufo-monitor-1.1.4.tmplugin",
+          "sha256": "e965201fc54f8becb820f38e621d2ce53330e40e54c1fd9178d2708c18c41b96",
+          "engines": { "tokenMonitor": ">=0.80.0" },
+          "changelog": "Speed display polish: tiny keepalive bursts (<20 tokens per poll) no longer flash decode/prefill cards under active-time math; real bursts show immediately (fast attack)."
+        },
+        {
           "version": "1.1.3",
           "types": ["widget", "page"],
           "url": "https://raw.githubusercontent.com/sawaichi9527/token-monitor-gufo-plugin/main/dist/gufo-monitor-1.1.3.tmplugin",

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.4
+
+Ajuste de exibição após a mudança para active-time.
+
+- Pequenos burts (menos de 20 tokens por poll) não piscam mais os cartões decode/prefill — com o denominador active-time, um keepalive ping (5–16 tokens em ~0,2s) calcularia um tok/s alto e passaria do limiar de exibição.
+- Bursts reais agora aparecem imediatamente (fast attack a partir do zero) em vez de subir pelo EMA por vários segundos antes de cruzar o limiar; o decaimento continua lento.
+
 ## 1.1.3
 
 Throughput accuracy under bursty/cached traffic.

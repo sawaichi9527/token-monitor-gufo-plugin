@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.4
+
+Speed display polish after the active-time change.
+
+- Tiny bursts (fewer than 20 tokens per poll window) no longer flash the decode/prefill cards — with active-time denominators a keepalive ping (5–16 tokens in ~0.2s) would otherwise compute a high tok/s and pass the display threshold.
+- Real bursts now show immediately (fast attack from zero) instead of climbing through the EMA for several seconds before crossing the threshold; decay remains slow.
+
 ## 1.1.3
 
 Throughput accuracy under bursty/cached traffic.

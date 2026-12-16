@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.4
+
+active-time 변경 후 표시 정돈.
+
+- 폴링당 20 token 미만의 작은 버스트가 더 이상 decode/prefill 카드를 깜빡이지 않습니다. active-time 분모에서는 keepalive ping(약 0.2초에 5~16 token)이 높은 tok/s로 계산되어 표시 문턱을 넘기 때문입니다.
+- 실제 버스트는 0에서 빠른 attack으로 즉시 표시됩니다(EMA로 수 초 동안 문턱을 넘을 때까지 기다리지 않음). 감쇠는 여전히 완만합니다.
+
 ## 1.1.3
 
 Throughput accuracy under bursty/cached traffic.
