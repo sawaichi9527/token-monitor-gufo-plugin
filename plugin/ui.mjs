@@ -26,13 +26,15 @@ const I18N = {
     lblTtft: 'TTFT ms',
     lblCache: 'Cache hit %',
     lblSlots: 'Slots',
-    decodeHintLive: 'EMA-smoothed; instantaneous {v} tok/s over {w}s',
+    decodeHintLive: 'EMA-smoothed; instantaneous {v} tok/s over {w}s ({b})',
+    basisActive: 'active-time basis',
+    basisWall: 'wall-time basis',
     idleRecent: 'idle {s}s ago; showing last live {v} tok/s',
     idleLong: 'idle; last live {v} tok/s ({s}s ago)',
     cumNote: 'cumulative since gufo start; ',
     decodeHintReported: 'gufo-reported speed (last active window)',
     decodeHintNone: 'no matching metric found — check raw dump',
-    prefillHintLive: 'EMA-smoothed; instantaneous {v} tok/s',
+    prefillHintLive: 'EMA-smoothed; instantaneous {v} tok/s ({b})',
     prefillHintReported: 'gufo-reported (window delta looked implausible or idle)',
     prefillHintIdle: 'prompt tokens processed per second',
     queueHintIdle: 'requests waiting for a session',
@@ -70,13 +72,15 @@ const I18N = {
     lblTtft: '首字延遲 ms',
     lblCache: '快取命中 %',
     lblSlots: '工作槽',
-    decodeHintLive: 'EMA 平滑；瞬時 {v} tok/s（視窗 {w} 秒）',
+    decodeHintLive: 'EMA 平滑；瞬時 {v} tok/s（視窗 {w} 秒，{b}）',
+    basisActive: '有效處理時間基準',
+    basisWall: '實際經過時間基準',
     idleRecent: '閒置 {s} 秒；顯示最後瞬時 {v} tok/s',
     idleLong: '閒置；最後瞬時 {v} tok/s（{s} 秒前）',
     cumNote: '自 gufo 啟動累計；',
     decodeHintReported: 'gufo 自報速度（最後活動視窗）',
     decodeHintNone: '找不到相符指標 — 請查看 raw dump',
-    prefillHintLive: 'EMA 平滑；瞬時 {v} tok/s',
+    prefillHintLive: 'EMA 平滑；瞬時 {v} tok/s（{b}）',
     prefillHintReported: 'gufo 自報（視窗差值異常或閒置）',
     prefillHintIdle: '每秒處理的 prompt token',
     queueHintIdle: '等待 session 的請求數',
@@ -313,7 +317,11 @@ function renderTarget(container, target, showRaw, reasons) {
   let decodeHint;
   if (liveDecode) {
     decodeValue = fmt(smDecode);
-    decodeHint = t('decodeHintLive', { v: fmt(rates.decodeTokPerSecond), w: rates.windowSeconds ?? '—' });
+    decodeHint = t('decodeHintLive', {
+      v: fmt(rates.decodeTokPerSecond),
+      w: rates.windowSeconds ?? '—',
+      b: t(rates.decodeBasis === 'active-time' ? 'basisActive' : 'basisWall'),
+    });
   } else if (idleAgo !== null && idleAgo <= IDLE_GRACE_S) {
     decodeValue = Number.isFinite(lastLive.decode) ? fmt(lastLive.decode) : '—';
     decodeHint = t('idleRecent', { s: idleAgo, v: decodeValue });
@@ -334,7 +342,10 @@ function renderTarget(container, target, showRaw, reasons) {
   let prefillHint;
   if (livePrefill) {
     prefillValue = fmt(smPrefill, 0);
-    prefillHint = t('prefillHintLive', { v: fmt(rates.prefillTokPerSecond, 0) });
+    prefillHint = t('prefillHintLive', {
+      v: fmt(rates.prefillTokPerSecond, 0),
+      b: t(rates.prefillBasis === 'active-time' ? 'basisActive' : 'basisWall'),
+    });
   } else if (idleAgo !== null && idleAgo <= IDLE_GRACE_S) {
     prefillValue = Number.isFinite(lastLive.prefill) ? fmt(lastLive.prefill, 0) : '—';
     prefillHint = t('idleRecent', { s: idleAgo, v: prefillValue });

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.3
+
+高キャッシュ・短バースト時のスループット精度。
+
+- decode/prefill レートを wall-clock ではなくエンジンの有効処理時間を分母に変更（Δtokens / Δ`prompt_seconds_total`、Δ`tokens_predicted_total` / Δ`tokens_predicted_seconds_total`）。idle ポーリング間に落ちた短い生成バーストが希釈・非表示にならなくなりました。カウンタがない場合は wall-time にフォールバック。
+- slots の「最終アクティブ」を token カウンタの増加で更新するよう変更（`/slots` サンプルが短い in-flight 窓を逃しても反映）。
+- レートの tooltip に基準（active-time / wall-time）を表示。
+
 ## 1.1.2
 
 ドキュメント/メタデータ同期リリース: 6 言語 README/CHANGELOG、セルフホスト catalog パッケージング、リポジトリ表紙の二言語化。ランタイム変更なし。

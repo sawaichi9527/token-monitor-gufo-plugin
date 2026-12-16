@@ -340,6 +340,19 @@ const PREFILL_SPEED_GAUGE = [
 // `llamacpp:requests_processing` = currently admitted/in-flight.
 const QUEUE_DEPTH = [/requests_deferred/, /queue/i, /waiting/i, /deferred/];
 const IN_FLIGHT = [/requests_processing/, /processing/];
+// Active-time denominators (llama.cpp "prompt/predict process time" counters):
+// throughput = Δtokens / Δseconds, unaffected by idle time inside the poll
+// window (a short burst between slow polls would otherwise be diluted).
+const PROMPT_SECONDS = [
+  /^llamacpp:prompt_seconds_total$/,
+  /^prompt_seconds(_total)?$/,
+  /^.*prompt_seconds_total$/,
+];
+const PREDICT_SECONDS = [
+  /^llamacpp:tokens_predicted_seconds_total$/,
+  /^tokens_predicted_seconds(_total)?$/,
+  /^.*tokens_predicted_seconds_total$/,
+];
 const TTFT_HISTOGRAMS = [
   'gufo_time_to_first_token_seconds',
   'time_to_first_token_seconds',
@@ -355,6 +368,8 @@ function deriveCounters(samples) {
     promptTokens: sumMatching(samples, PROMPT_TOKENS, PROMPT_EXCLUDE),
     generatedTokens: sumMatching(samples, GENERATED_TOKENS, /_seconds/),
     cachedTokens: sumMatching(samples, CACHED_TOKENS),
+    promptSeconds: sumMatching(samples, PROMPT_SECONDS, /cached/),
+    predictSeconds: sumMatching(samples, PREDICT_SECONDS),
     decodeSpeedReported: firstGauge(samples, DECODE_SPEED_GAUGE),
     prefillSpeedReported: firstGauge(samples, PREFILL_SPEED_GAUGE),
     queueDepth: firstGauge(samples, QUEUE_DEPTH),
@@ -473,27 +488,58 @@ exports.activate = async ({ publish, host, log, dataDirectory }) => {
   }
 
   function derivedRates(now, base, counters) {
-    const rates = { decodeTokPerSecond: null, prefillTokPerSecond: null, windowSeconds: null };
+    const rates = {
+      decodeTokPerSecond: null,
+      prefillTokPerSecond: null,
+      windowSeconds: null,
+      decodeBasis: null,
+      prefillBasis: null,
+    };
     const previous = previousByTarget.get(base);
     if (!previous || !counters) return rates;
     const dt = (now - previous.ts) / 1000;
     if (dt <= 0.5) return rates;
     rates.windowSeconds = Math.round(dt * 10) / 10;
-    if (
-      Number.isFinite(counters.generatedTokens) &&
-      Number.isFinite(previous.generatedTokens) &&
-      counters.generatedTokens >= previous.generatedTokens
-    ) {
-      rates.decodeTokPerSecond =
-        Math.round(((counters.generatedTokens - previous.generatedTokens) / dt) * 10) / 10;
+    // Throughput = Δtokens / Δactive-seconds when the engine exposes process
+    // time counters; otherwise fall back to Δtokens / wall-time. Active-time
+    // avoids diluting short bursts that fall inside an idle poll window.
+    const compute = (nowTokens, prevTokens, nowSeconds, prevSeconds) => {
+      if (
+        !Number.isFinite(nowTokens) ||
+        !Number.isFinite(prevTokens) ||
+        nowTokens < prevTokens
+      ) {
+        return { rate: null, basis: null };
+      }
+      const dTokens = nowTokens - prevTokens;
+      const dSeconds =
+        Number.isFinite(nowSeconds) && Number.isFinite(prevSeconds)
+          ? nowSeconds - prevSeconds
+          : null;
+      if (dSeconds !== null && dSeconds > 0.0005) {
+        return { rate: dTokens / dSeconds, basis: 'active-time' };
+      }
+      return { rate: dTokens / dt, basis: 'wall-time' };
+    };
+    const decode = compute(
+      counters.generatedTokens,
+      previous.generatedTokens,
+      counters.predictSeconds,
+      previous.predictSeconds,
+    );
+    if (decode.rate !== null) {
+      rates.decodeTokPerSecond = Math.round(decode.rate * 10) / 10;
+      rates.decodeBasis = decode.basis;
     }
-    if (
-      Number.isFinite(counters.promptTokens) &&
-      Number.isFinite(previous.promptTokens) &&
-      counters.promptTokens >= previous.promptTokens
-    ) {
-      rates.prefillTokPerSecond =
-        Math.round(((counters.promptTokens - previous.promptTokens) / dt) * 10) / 10;
+    const prefill = compute(
+      counters.promptTokens,
+      previous.promptTokens,
+      counters.promptSeconds,
+      previous.promptSeconds,
+    );
+    if (prefill.rate !== null) {
+      rates.prefillTokPerSecond = Math.round(prefill.rate * 10) / 10;
+      rates.prefillBasis = prefill.basis;
     }
     return rates;
   }
@@ -548,6 +594,8 @@ exports.activate = async ({ publish, host, log, dataDirectory }) => {
         promptTokens: counters.promptTokens,
         generatedTokens: counters.generatedTokens,
         cachedTokens: counters.cachedTokens,
+        promptSeconds: counters.promptSeconds,
+        predictSeconds: counters.predictSeconds,
       });
     } catch (error) {
       payload.error = String((error && error.message) || error);
@@ -675,6 +723,9 @@ exports.activate = async ({ publish, host, log, dataDirectory }) => {
       const dOutput = step(cur.generatedTokens, prev.generatedTokens);
       if (dPrompt || dCached || dOutput) {
         anyActivity = true;
+        // A counter movement proves a request ran even if the /slots sample
+        // missed the brief in-flight window — keep "last active" honest.
+        slotLastActive.set(target.base, payload.ts);
         applyIngestDelta(
           ingestState,
           target.modelName || target.base,

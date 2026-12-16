@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.3
+
+高缓存、短 burst 流量下的吞吐准确性。
+
+- 解码与预填速率改用引擎的**有效处理时间**作分母（Δtokens／Δ`prompt_seconds_total`、Δ`tokens_predicted_total`／Δ`tokens_predicted_seconds_total`），取代实际经过时间；短生成 burst 落在 idle 慢轮询窗口内不再被稀释或隐藏。缺少计数器时回退墙钟时间。
+- 工作槽「上次活跃」改为 token 计数器一有移动就更新——即使 `/slots` 取样错过短暂的 in-flight 窗口也能看到线索。
+- 速率 tooltip 注明基准（有效处理时间／实际经过时间）。
+
 ## 1.1.2
 
 文档/元数据同步版：六语 README/CHANGELOG、自架 catalog 打包（catalog.json＋.tmplugin）、repo 首页双语。执行档无变更。

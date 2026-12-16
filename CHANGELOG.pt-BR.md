@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.3
+
+Throughput accuracy under bursty/cached traffic.
+
+- Decode/prefill rates now use the engine's active processing time as the denominator (Δtokens / Δ`prompt_seconds_total`, Δ`tokens_predicted_total` / Δ`tokens_predicted_seconds_total`) instead of wall-clock time, so short generation bursts between idle polls are no longer diluted or hidden. Falls back to wall time when the counters are absent.
+- Slots "last active" now updates from token-counter movement even when the `/slots` sample misses the brief in-flight window.
+- Rate tooltips state the basis (active-time / wall-time).
+
 ## 1.1.2
 
 Docs/metadata sync release: six-locale READMEs/CHANGELOGs, self-hosted catalog packaging, bilingual repo front page. No runtime changes.
