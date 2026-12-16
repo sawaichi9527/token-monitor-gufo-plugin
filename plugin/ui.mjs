@@ -40,7 +40,9 @@ const I18N = {
     queueHintIdle: 'requests waiting for a session',
     queueHintLive: 'waiting · {n} in flight',
     ttftHint:
-      'format: mean,p50,p95,p99 in milliseconds, fields padded to 4 chars; cumulative since gufo start; time to first generated token',
+      'format: mean,p50,p95,p99 in milliseconds, fields padded to 4 chars; {win}; time to first generated token',
+    ttftWindowLifetime: 'lifetime (cumulative since gufo start)',
+    ttftWindowLast: 'rolling window: last {w}',
     cacheTip:
       'cache hit = cached / total input\nInput {i} (new {n} + cached {c})\nOutput {o}',
     slotsTipBase: 'per-session status from /slots',
@@ -85,7 +87,9 @@ const I18N = {
     prefillHintIdle: '每秒處理的 prompt token',
     queueHintIdle: '等待 session 的請求數',
     queueHintLive: '等待中 · {n} 處理中',
-    ttftHint: '格式：mean,p50,p95,p99（毫秒，欄位對齊 4 字元）；自 gufo 啟動累計；首個生成 token 之前的時間',
+    ttftHint: '格式：mean,p50,p95,p99（毫秒，欄位對齊 4 字元）；{win}；首個生成 token 之前的時間',
+    ttftWindowLifetime: '全生命週期（自 gufo 啟動累計）',
+    ttftWindowLast: '滾動窗口：最近 {w}',
     cacheTip:
       '快取命中 = cached / 總輸入\nInput {i}（新 {n} + cached {c}）\nOutput {o}',
     slotsTipBase: '各 session 狀態（/slots）',
@@ -404,8 +408,17 @@ function renderTarget(container, target, showRaw, reasons) {
   const ttftValues = ttftParts.every((v) => !Number.isFinite(v))
     ? '—'
     : ttftParts.map(fmtMsPadded).join(',');
+  const winMin = Number.isFinite(target.ttftWindowMinutes)
+    ? target.ttftWindowMinutes
+    : null;
+  const winText =
+    winMin === null || winMin <= 0
+      ? t('ttftWindowLifetime')
+      : t('ttftWindowLast', {
+          w: winMin % 60 === 0 ? `${winMin / 60}h` : `${winMin}min`,
+        });
   grid.append(
-    card(t('lblTtft'), ttftValues, t('ttftHint'), undefined, 'gm-card-value-tri'),
+    card(t('lblTtft'), ttftValues, t('ttftHint', { win: winText }), undefined, 'gm-card-value-tri'),
   );
 
   // Queue depth. Placed 5th in grid order.

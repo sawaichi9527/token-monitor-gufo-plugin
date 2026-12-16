@@ -18,6 +18,14 @@
       },
       "versions": [
         {
+          "version": "1.2.0",
+          "types": ["widget", "page"],
+          "url": "https://raw.githubusercontent.com/sawaichi9527/token-monitor-gufo-plugin/main/dist/gufo-monitor-1.2.0.tmplugin",
+          "sha256": "75daeb1c5f8dfd5f5d032b698f61bdfe9a026f1ba7710f84d83a669d531ffcb1",
+          "engines": { "tokenMonitor": ">=0.80.0" },
+          "changelog": "TTFT card now shows rolling-window statistics (new ttftWindowMinutes setting, default 360 = 6h, 0 = lifetime cumulative); tooltip states the active window."
+        },
+        {
           "version": "1.1.4",
           "types": ["widget", "page"],
           "url": "https://raw.githubusercontent.com/sawaichi9527/token-monitor-gufo-plugin/main/dist/gufo-monitor-1.1.4.tmplugin",

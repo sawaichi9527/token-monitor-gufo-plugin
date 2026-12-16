@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+TTFT 카드가 lifetime 누적 대신 롤링 윈도 통계를 표시합니다.
+
+- 새 설정 `ttftWindowMinutes`(기본 360분 = 6시간; 0 = lifetime 누적; 범위 0–1440). 윈도는 플러그인 시작 또는 gufo 재시작부터 누적되며 이전 이력은 복원할 수 없습니다.
+- 같은 카드, 같은 네 값(mean,p50,p95,p99); tooltip에 활성 윈도 표시.
+
 ## 1.1.4
 
 active-time 변경 후 표시 정돈.

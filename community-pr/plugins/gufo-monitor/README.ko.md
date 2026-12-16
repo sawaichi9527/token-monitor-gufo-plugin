@@ -8,7 +8,7 @@ gufo는 Token Monitor 내장 수집기에 포함되어 있지 않으므로, 이 
 
 - **Decode / Prefill tok/s** — EMA平滑이 아닌 실시간 율에 EMA平滑 및 물리 타당성 클램프 적용; 3-state idle 의미(live → 마지막 값 고정 → 0);
 - **Queue depth** — `llamacpp:requests_deferred` 및 in-flight 수;
-- **TTFT ms** — gufo histogram의 누적 mean, p50, p95, p99(공백 정렬 필드);
+- **TTFT ms** — gufo histogram의 롤링 윈도 mean, p50, p95, p99(기본 6시간, 설정 가능; 0 = lifetime; 공백 정렬 필드);
 - **Cache hit %** — 누적 prefix-cache 적중률(소수 1자리);
 - **Slots** — active/total session 및 slot별 생성 token 상세;
 - **적응형 폴링** — idle 간격 설정 가능; 활동 감지 시 즉시 1s로 전환; 활동 종료 후 fast 폴링을 약 idle 간격만큼 유지한 뒤 demote;

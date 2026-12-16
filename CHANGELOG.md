@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+TTFT card now shows rolling-window statistics instead of lifetime cumulative.
+
+- New setting `ttftWindowMinutes` (default 360 = 6h; 0 = lifetime cumulative; range 0–1440). Window accumulates from plugin start or a gufo restart — earlier history is not reconstructable.
+- Same card, same four values (mean,p50,p95,p99); tooltip names the active window.
+
 ## 1.1.4
 
 Speed display polish after the active-time change.

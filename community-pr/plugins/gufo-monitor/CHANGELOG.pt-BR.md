@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+O cartão TTFT agora mostra estatísticas em janela móvel em vez do acumulado lifetime.
+
+- Nova configuração `ttftWindowMinutes` (padrão 360 = 6h; 0 = acumulado lifetime; faixa 0–1440). A janela acumula desde o início do plugin ou um reinício do gufo — histórico anterior não é reconstruível.
+- Mesmo cartão, mesmos quatro valores (mean,p50,p95,p99); o tooltip indica a janela ativa.
+
 ## 1.1.4
 
 Ajuste de exibição após a mudança para active-time.

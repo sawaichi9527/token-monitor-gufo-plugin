@@ -26,6 +26,8 @@ const DEFAULTS = {
   ingestDeviceId: 'gufo-engine',
   ingestIntervalSec: 60,
   smoothingTauSec: 6,
+  // TTFT rolling window in minutes (0 = lifetime cumulative since gufo start).
+  ttftWindowMinutes: 360,
 };
 
 const PLUGIN_VERSION = '0.9.0';
@@ -294,6 +296,75 @@ function histogramQuantile(samples, base, q) {
   return Number.isFinite(last.le) ? last.le : null;
 }
 
+// Extract the raw TTFT histogram (ordered bucket bounds + cumulative counts,
+// sum, count). Returns null when no TTFT histogram is present.
+function extractTtftHistogram(samples) {
+  for (const base of TTFT_HISTOGRAMS) {
+    const buckets = [];
+    let sum = null;
+    let count = null;
+    const re = new RegExp(`^${base}_bucket\\{le="([^"]+)"\\}`);
+    for (const s of samples) {
+      if (s.name === `${base}_sum`) sum = s.value;
+      else if (s.name === `${base}_count`) count = s.value;
+      else {
+        const m = s.key.match(re);
+        if (m) {
+          buckets.push({
+            le: m[1] === '+Inf' ? Number.POSITIVE_INFINITY : Number(m[1]),
+            cum: s.value,
+          });
+        }
+      }
+    }
+    if (buckets.length) {
+      buckets.sort((a, b) => a.le - b.le);
+      return {
+        les: buckets.map((b) => b.le),
+        buckets: buckets.map((b) => b.cum),
+        sum: Number.isFinite(sum) ? sum : 0,
+        count: Number.isFinite(count) ? count : 0,
+      };
+    }
+  }
+  return null;
+}
+
+// Quantile from cumulative bucket counts aligned with sorted bounds.
+function quantileFromCumulative(cum, les, q) {
+  if (!cum.length) return null;
+  const total = cum[cum.length - 1];
+  if (!(total > 0)) return null;
+  const target = q * total;
+  let prevLe = 0;
+  let prevCum = 0;
+  for (let i = 0; i < cum.length; i++) {
+    if (cum[i] >= target) {
+      const le = les[i];
+      if (!Number.isFinite(le)) return prevLe;
+      const span = le - prevLe;
+      const need = target - prevCum;
+      const denom = cum[i] - prevCum;
+      return denom > 0 ? prevLe + (span * need) / denom : prevLe;
+    }
+    prevLe = les[i];
+    prevCum = cum[i];
+  }
+  const lastLe = les[les.length - 1];
+  return Number.isFinite(lastLe) ? lastLe : null;
+}
+
+function ttftValuesFromCumulative(les, cum, sum, count) {
+  if (!(count > 0)) return { mean: null, p50: null, p95: null, p99: null, count: 0 };
+  return {
+    mean: sum / count,
+    p50: quantileFromCumulative(cum, les, 0.5),
+    p95: quantileFromCumulative(cum, les, 0.95),
+    p99: quantileFromCumulative(cum, les, 0.99),
+    count,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Metric-name candidates.
 //
@@ -482,6 +553,86 @@ exports.activate = async ({ publish, host, log, dataDirectory }) => {
   // Persistent daily-usage state for hub ingest (survives gufo restarts).
   const ingestState = dataDirectory ? loadIngestState(dataDirectory) : { clients: {} };
   let lastStateSave = 0;
+  // Rolling window state for TTFT histogram (per-minute delta bins per target).
+  const ttftWindows = new Map();
+
+  // Update the per-target TTFT window with the latest cumulative histogram and
+  // return windowed {mean, p50, p95, p99}. windowMinutes <= 0 returns the
+  // lifetime cumulative values. Accumulation starts when the plugin first
+  // observes the target (or after a gufo restart); earlier history is not
+  // reconstructable.
+  function updateTtftWindow(base, hist, now, windowMinutes) {
+    if (!hist) return null;
+    const nowMinute = Math.floor(now / 60000);
+    let st = ttftWindows.get(base);
+    if (
+      !st ||
+      st.les.length !== hist.les.length ||
+      st.les.some((l, i) => l !== hist.les[i])
+    ) {
+      st = {
+        les: hist.les,
+        prevBuckets: hist.buckets.slice(),
+        prevSum: hist.sum,
+        prevCount: hist.count,
+        minuteKey: nowMinute,
+        cur: { buckets: hist.les.map(() => 0), sum: 0, count: 0 },
+        bins: [],
+      };
+      ttftWindows.set(base, st);
+    } else {
+      const reset =
+        hist.count < st.prevCount ||
+        hist.sum < st.prevSum ||
+        hist.buckets.some((v, i) => v < st.prevBuckets[i]);
+      if (reset) {
+        // gufo restart: counters went backwards; start a fresh window.
+        st.prevBuckets = hist.buckets.slice();
+        st.prevSum = hist.sum;
+        st.prevCount = hist.count;
+        st.minuteKey = nowMinute;
+        st.cur = { buckets: hist.les.map(() => 0), sum: 0, count: 0 };
+        st.bins = [];
+      } else {
+        if (st.minuteKey !== nowMinute) {
+          if (st.cur.count > 0 || st.cur.buckets.some((v) => v > 0)) {
+            st.bins.push({ minuteKey: st.minuteKey, ...st.cur });
+          }
+          st.minuteKey = nowMinute;
+          st.cur = { buckets: hist.les.map(() => 0), sum: 0, count: 0 };
+        }
+        for (let i = 0; i < hist.buckets.length; i++) {
+          st.cur.buckets[i] += hist.buckets[i] - st.prevBuckets[i];
+        }
+        st.cur.sum += hist.sum - st.prevSum;
+        st.cur.count += hist.count - st.prevCount;
+        st.prevBuckets = hist.buckets.slice();
+        st.prevSum = hist.sum;
+        st.prevCount = hist.count;
+      }
+    }
+    if (windowMinutes <= 0) {
+      const v = ttftValuesFromCumulative(hist.les, hist.buckets, hist.sum, hist.count);
+      return { ...v, windowMinutes: 0 };
+    }
+    const cutoff = nowMinute - (windowMinutes - 1);
+    st.bins = st.bins.filter((b) => b.minuteKey >= cutoff);
+    const cum = hist.les.map(() => 0);
+    let sum = 0;
+    let count = 0;
+    const add = (b) => {
+      for (let i = 0; i < cum.length; i++) cum[i] += b.buckets[i];
+      sum += b.sum;
+      count += b.count;
+    };
+    for (const b of st.bins) add(b);
+    add(st.cur);
+    // Note: the summed bucket deltas already form a cumulative distribution
+    // (delta of a cumulative counter is itself cumulative across the window);
+    // do NOT running-sum again.
+    const v = ttftValuesFromCumulative(hist.les, cum, sum, count);
+    return { ...v, windowMinutes };
+  }
 
   async function readSettings() {
     try {
@@ -550,7 +701,7 @@ exports.activate = async ({ publish, host, log, dataDirectory }) => {
     return rates;
   }
 
-  async function pollTarget(base, fetchTimeout) {
+  async function pollTarget(base, fetchTimeout, ttftWindowMinutes) {
     const payload = {
       base,
       ok: false,
@@ -563,6 +714,8 @@ exports.activate = async ({ publish, host, log, dataDirectory }) => {
       ttftP50Seconds: null,
       ttftP95Seconds: null,
       ttftP99Seconds: null,
+      ttftWindowMinutes: ttftWindowMinutes ?? null,
+      ttftWindowSamples: null,
       slots: null,
       slotsError: null,
       props: null,
@@ -586,6 +739,21 @@ exports.activate = async ({ publish, host, log, dataDirectory }) => {
       payload.ttftP99Seconds = counters.ttftP99Seconds;
       payload.ok = true;
       const now = Date.now();
+      // TTFT card shows rolling-window values (lifetime when window = 0).
+      const ttftWindow = updateTtftWindow(
+        base,
+        extractTtftHistogram(samples),
+        now,
+        ttftWindowMinutes ?? DEFAULTS.ttftWindowMinutes,
+      );
+      if (ttftWindow) {
+        payload.ttftMeanSeconds = ttftWindow.mean;
+        payload.ttftP50Seconds = ttftWindow.p50;
+        payload.ttftP95Seconds = ttftWindow.p95;
+        payload.ttftP99Seconds = ttftWindow.p99;
+        payload.ttftWindowSamples = ttftWindow.count;
+        payload.ttftWindowMinutes = ttftWindow.windowMinutes;
+      }
       payload.rates = derivedRates(now, base, counters);
       const prev = previousByTarget.get(base);
       payload._prev = prev
@@ -656,6 +824,11 @@ exports.activate = async ({ publish, host, log, dataDirectory }) => {
     // Scale the fetch timeout with the poll interval so a slow endpoint
     // cannot freeze fast polling for multiple seconds.
     const fetchTimeout = Math.max(1500, Math.min(8000, (idlePollSec || 1) * 2000));
+    // TTFT rolling window (minutes; 0 = lifetime cumulative).
+    const ttftWindowMinutes = Math.min(
+      1440,
+      Math.max(0, Math.round(Number(settings.ttftWindowMinutes ?? DEFAULTS.ttftWindowMinutes))),
+    );
 
     // Drop rate state for targets that were removed from settings.
     for (const base of [...previousByTarget.keys()]) {
@@ -671,7 +844,7 @@ exports.activate = async ({ publish, host, log, dataDirectory }) => {
 
     // Poll targets concurrently but keep the overall tick bounded.
     const results = await Promise.allSettled(
-      targets.map((base) => pollTarget(base, fetchTimeout)),
+      targets.map((base) => pollTarget(base, fetchTimeout, ttftWindowMinutes)),
     );
     payload.targets = results.map((r, i) =>
       r.status === 'fulfilled'
@@ -688,6 +861,7 @@ exports.activate = async ({ publish, host, log, dataDirectory }) => {
             ttftP50Seconds: null,
             ttftP95Seconds: null,
             ttftP99Seconds: null,
+            ttftWindowMinutes,
             slots: null,
             slotsError: null,
             props: null,
