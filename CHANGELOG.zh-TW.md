@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1
+
+快取命中卡片改為滾動窗口統計（取代原本 lifetime 累計）。
+
+- 新設定 `cacheWindowMinutes`（預設 360 分鐘＝6 小時；0 = 全生命週期累計；範圍 0–1440）。與 `ttftWindowMinutes` 分開設定保留彈性；建議兩者設相同值，方便 TTFT 與 cache hit 並排做有意義的比較。
+- 同一張卡、同一個值（一位小數命中率）；tooltip 會註明目前窗口與窗口內的 input/cached/output 計數。
+- 窗口自外掛啟動或 gufo 重啟後開始累積。
+
 ## 1.2.0
 
 首字延遲卡片改為滾動窗口統計（取代原本自 gufo 啟動的 lifetime 累計）。

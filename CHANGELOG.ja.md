@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1
+
+Cache hit カードが lifetime 累計ではなくローリングウィンドウ統計を表示するようになりました。
+
+- 新設定 `cacheWindowMinutes`（既定 360 分＝6 時間; 0 = lifetime 累計; 範囲 0–1440）。柔軟性のため `ttftWindowMinutes` と分離; TTFT と cache hit を意味のある形で並べて比較するには同じ値に設定してください。
+- 同じカード、同じ値（小数 1 位の命中率）; tooltip に有効なウィンドウとウィンドウ内の input/cached/output カウントを表示。
+- ウィンドウはプラグイン開始または gufo 再起動から蓄積されます。
+
 ## 1.2.0
 
 TTFT カードが lifetime 累計ではなくローリングウィンドウ統計を表示するようになりました。

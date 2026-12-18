@@ -21,7 +21,7 @@ gufo is not one of Token Monitor's built-in collectors, so this plugin fills tha
 - **Decode / Prefill tok/s** — EMA-smoothed live rates with physical plausibility clamps; three-state idle semantics (live → frozen last value → 0);
 - **Queue depth** — `llamacpp:requests_deferred` plus in-flight count;
 - **TTFT ms** — rolling-window mean, p50, p95, p99 from the gufo histogram (default 6h, configurable; 0 = lifetime cumulative; space-padded aligned fields);
-- **Cache hit %** — cumulative prefix-cache hit rate (one decimal);
+- **Cache hit %** — rolling-window prefix-cache hit rate (one decimal; default 6h, configurable; 0 = lifetime cumulative);
 - **Slots** — active/total sessions with per-slot decoded-token detail;
 - **Adaptive polling** — idle interval configurable; any detected activity switches to 1s polling immediately; after activity stops, fast polling is held for ~the idle interval, then steps down;
 - **Self-ingest** — optionally POST a synthetic device record to a Token Monitor hub so native TOTAL TOKENS includes gufo engine usage;

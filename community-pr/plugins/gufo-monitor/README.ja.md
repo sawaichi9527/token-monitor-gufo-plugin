@@ -9,7 +9,7 @@ gufo は Token Monitor 組み込みコレクターに含まれていないため
 - **Decode / Prefill tok/s** — EMA 平滑化と物理妥当性クランプ付きライブレート; 3 状態 idle 语义(live → 最終値固定 → 0);
 - **Queue depth** — `llamacpp:requests_deferred` と in-flight 数;
 - **TTFT ms** — gufo histogram のローリングウィンドウ mean、p50、p95、p99（既定 6 時間、設定可能; 0 = lifetime; スペース整列フィールド）;
-- **Cache hit %** — 累計 prefix-cache 命中率（小数 1 位）;
+- **Cache hit %** — ローリングウィンドウ prefix-cache 命中率（小数 1 位; 既定 6 時間, 設定可能; 0 = lifetime）;
 - **Slots** — active/total session と slot 毎の生成 token 詳細;
 - **適応型ポーリング** — idle 間隔は設定可能; アクティビティ検出で即座に 1s へ切替; アクティビティ停止後、fast ポーリングを約 idle 間隔だけ保持してから降格;
 - **Self-ingest** — オプションで仮想デバイスレコードを Token Monitor hub へ POST し、ネイティブ TOTAL TOKENS に gufo エンジン使用量を含む;

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1
+
+Cache-hit card now shows rolling-window statistics instead of lifetime cumulative.
+
+- New setting `cacheWindowMinutes` (default 360 = 6h; 0 = lifetime cumulative; range 0–1440). Kept separate from `ttftWindowMinutes` for flexibility; set both to the same value for a meaningful side-by-side TTFT/cache comparison.
+- Same card, same value (one-decimal hit %); tooltip states the active window and windowed input/cached/output counts.
+- Window accumulates from plugin start or a gufo restart.
+
 ## 1.2.0
 
 TTFT card now shows rolling-window statistics instead of lifetime cumulative.

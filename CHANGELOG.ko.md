@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1
+
+Cache hit 카드가 lifetime 누적 대신 롤링 윈도 통계를 표시합니다.
+
+- 새 설정 `cacheWindowMinutes`(기본 360분 = 6시간; 0 = lifetime 누적; 범위 0–1440). 유연성을 위해 `ttftWindowMinutes`와 분리; TTFT와 cache hit를 의미 있게 비교하려면 같은 값으로 설정하세요.
+- 같은 카드, 같은 값(소수 1자리 적중률); tooltip에 활성 윈도와 input/cached/output 카운트 표시.
+- 윈도는 플러그인 시작 또는 gufo 재시작부터 누적됩니다.
+
 ## 1.2.0
 
 TTFT 카드가 lifetime 누적 대신 롤링 윈도 통계를 표시합니다.

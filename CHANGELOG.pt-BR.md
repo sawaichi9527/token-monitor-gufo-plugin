@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1
+
+O cartão Cache hit agora mostra estatísticas em janela móvel em vez do acumulado lifetime.
+
+- Nova configuração `cacheWindowMinutes` (padrão 360 = 6h; 0 = acumulado lifetime; faixa 0–1440). Mantida separada de `ttftWindowMinutes` por flexibilidade; ajuste ambas para o mesmo valor para uma comparação significativa TTFT/cache.
+- Mesmo cartão, mesmo valor (taxa de acerto com uma casa decimal); o tooltip indica a janela ativa e as contagens input/cached/output da janela.
+- A janela acumula desde o início do plugin ou um reinício do gufo.
+
 ## 1.2.0
 
 O cartão TTFT agora mostra estatísticas em janela móvel em vez do acumulado lifetime.

@@ -28,6 +28,8 @@ const DEFAULTS = {
   smoothingTauSec: 6,
   // TTFT rolling window in minutes (0 = lifetime cumulative since gufo start).
   ttftWindowMinutes: 360,
+  // Cache-hit rolling window in minutes (0 = lifetime cumulative).
+  cacheWindowMinutes: 360,
 };
 
 const PLUGIN_VERSION = '0.9.0';
@@ -555,6 +557,47 @@ exports.activate = async ({ publish, host, log, dataDirectory }) => {
   let lastStateSave = 0;
   // Rolling window state for TTFT histogram (per-minute delta bins per target).
   const ttftWindows = new Map();
+  // Rolling window state for token counts (cache hit / input / output).
+  const tokenWindows = new Map();
+
+  // Accumulate per-minute token deltas (new prompt, cached, output).
+  function addTokenWindowDelta(base, delta, now) {
+    if (!delta || (!delta.p && !delta.c && !delta.o)) return;
+    const nowMinute = Math.floor(now / 60000);
+    let st = tokenWindows.get(base);
+    if (!st) {
+      st = { minuteKey: nowMinute, cur: { p: 0, c: 0, o: 0 }, bins: [] };
+      tokenWindows.set(base, st);
+    }
+    if (st.minuteKey !== nowMinute) {
+      if (st.cur.p || st.cur.c || st.cur.o) {
+        st.bins.push({ minuteKey: st.minuteKey, ...st.cur });
+      }
+      st.minuteKey = nowMinute;
+      st.cur = { p: 0, c: 0, o: 0 };
+    }
+    st.cur.p += delta.p;
+    st.cur.c += delta.c;
+    st.cur.o += delta.o;
+  }
+
+  // Sum the token window for a target (pruning expired minute bins).
+  function tokenWindowStats(base, windowMinutes, now) {
+    const st = tokenWindows.get(base);
+    if (!st) return { prompt: 0, cached: 0, output: 0 };
+    const nowMinute = Math.floor(now / 60000);
+    const cutoff = nowMinute - (windowMinutes - 1);
+    st.bins = st.bins.filter((b) => b.minuteKey >= cutoff);
+    let p = st.cur.p;
+    let c = st.cur.c;
+    let o = st.cur.o;
+    for (const b of st.bins) {
+      p += b.p;
+      c += b.c;
+      o += b.o;
+    }
+    return { prompt: p, cached: c, output: o };
+  }
 
   // Update the per-target TTFT window with the latest cumulative histogram and
   // return windowed {mean, p50, p95, p99}. windowMinutes <= 0 returns the
@@ -829,6 +872,11 @@ exports.activate = async ({ publish, host, log, dataDirectory }) => {
       1440,
       Math.max(0, Math.round(Number(settings.ttftWindowMinutes ?? DEFAULTS.ttftWindowMinutes))),
     );
+    // Cache-hit rolling window (minutes; 0 = lifetime cumulative).
+    const cacheWindowMinutes = Math.min(
+      1440,
+      Math.max(0, Math.round(Number(settings.cacheWindowMinutes ?? DEFAULTS.cacheWindowMinutes))),
+    );
 
     // Drop rate state for targets that were removed from settings.
     for (const base of [...previousByTarget.keys()]) {
@@ -916,6 +964,28 @@ exports.activate = async ({ publish, host, log, dataDirectory }) => {
       }
       // Remember per-window token deltas for the display gate below.
       target._burst = { decode: dOutput, prefill: dPrompt };
+      // Feed the cache-hit rolling window (per-minute bins).
+      addTokenWindowDelta(target.base, { p: dPrompt, c: dCached, o: dOutput }, payload.ts);
+    }
+
+    // Compute the cache-hit window stats for each target (lifetime when
+    // cacheWindowMinutes = 0).
+    for (const target of payload.targets) {
+      target.cacheWindowMinutes = cacheWindowMinutes;
+      const c = target.counters || null;
+      if (cacheWindowMinutes > 0) {
+        const w = tokenWindowStats(target.base, cacheWindowMinutes, payload.ts);
+        target.cacheWindow = { windowMinutes: cacheWindowMinutes, ...w };
+      } else if (c) {
+        target.cacheWindow = {
+          windowMinutes: 0,
+          prompt: c.promptTokens,
+          cached: c.cachedTokens,
+          output: c.generatedTokens,
+        };
+      } else {
+        target.cacheWindow = null;
+      }
     }
     // Debounce state writes: at 1s polling, writing every tick is waste.
     if (stateDirty && dataDirectory && Date.now() - lastStateSave >= 5000) {

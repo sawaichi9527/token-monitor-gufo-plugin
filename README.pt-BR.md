@@ -9,7 +9,7 @@ O gufo não está incluído nos coletores integrados do Token Monitor, por isso 
 - **Decode / Prefill tok/s** — taxas ao vivo com suavização EMA e limites de plausibilidade física; semântica idle em três estados (live → último valor congelado → 0);
 - **Queue depth** — `llamacpp:requests_deferred` mais contagem in-flight;
 - **TTFT ms** — mean, p50, p95, p99 em janela móvel do histograma gufo (padrão 6h, configurável; 0 = lifetime; campos alinhados com espaços);
-- **Cache hit %** — taxa cumulativa de prefix-cache (uma casa decimal);
+- **Cache hit %** — taxa de prefix-cache em janela móvel (uma casa decimal; padrão 6h, configurável; 0 = lifetime);
 - **Slots** — sessões active/total com detalhe de tokens gerados por slot;
 - **Polling adaptativo** — intervalo idle configurável; qualquer atividade muda imediatamente para 1s; após a atividade cessar, o polling rápido é mantido por ~o intervalo idle e depois reduz;
 - **Self-ingest** — opcionalmente envia um registro de dispositivo sintético ao hub do Token Monitor para incluir o uso do motor nos TOTAIS nativos;

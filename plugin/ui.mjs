@@ -363,14 +363,29 @@ function renderTarget(container, target, showRaw, reasons) {
   grid.append(card(t('lblPrefill'), prefillValue, prefillHint));
 
   // Cache hit: engine-side health signal (community practice — absolute
-  // input/output belong to the gateway/client side). Absolute counts stay in
-  // the hover tooltip, in compact K/M form. Placed 3rd in grid order.
-  const prompt = counters.promptTokens;
-  const generated = counters.generatedTokens;
-  const cached = counters.cachedTokens;
+  // input/output belong to the gateway/client side). Computed over the
+  // cache-hit rolling window (target.cacheWindow) or lifetime when window = 0;
+  // absolute counts stay in the hover tooltip in compact K/M form.
+  const cw =
+    target.cacheWindow && typeof target.cacheWindow === 'object' ? target.cacheWindow : null;
+  const prompt = cw && Number.isFinite(cw.prompt) ? cw.prompt : counters.promptTokens;
+  const generated = cw && Number.isFinite(cw.output) ? cw.output : counters.generatedTokens;
+  const cached = cw && Number.isFinite(cw.cached) ? cw.cached : counters.cachedTokens;
   const inputTotal =
     (Number.isFinite(prompt) ? prompt : 0) + (Number.isFinite(cached) ? cached : 0);
   const hasCache = inputTotal > 0 && Number.isFinite(cached);
+  const cacheWinMin =
+    cw && Number.isFinite(cw.windowMinutes)
+      ? cw.windowMinutes
+      : Number.isFinite(target.cacheWindowMinutes)
+        ? target.cacheWindowMinutes
+        : null;
+  const cacheWinText =
+    cacheWinMin === null || cacheWinMin <= 0
+      ? t('ttftWindowLifetime')
+      : t('ttftWindowLast', {
+          w: cacheWinMin % 60 === 0 ? `${cacheWinMin / 60}h` : `${cacheWinMin}min`,
+        });
   grid.append(
     card(
       t('lblCache'),
@@ -378,7 +393,7 @@ function renderTarget(container, target, showRaw, reasons) {
       // 99.5% and a true 100% (fully-served-from-cache edge case).
       // Unit lives in the card label ("快取命中 %"), value stays bare.
       hasCache ? ((cached / inputTotal) * 100).toFixed(1) : '—',
-      t('cumNote') +
+      `${cacheWinText}; ` +
         t('cacheTip', {
           i: fmtCompact(inputTotal),
           n: fmtCompact(prompt),

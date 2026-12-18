@@ -18,6 +18,14 @@
       },
       "versions": [
         {
+          "version": "1.2.1",
+          "types": ["widget", "page"],
+          "url": "https://raw.githubusercontent.com/sawaichi9527/token-monitor-gufo-plugin/main/dist/gufo-monitor-1.2.1.tmplugin",
+          "sha256": "074382f50c0186b3d54e527c3ffe65d50e8e544b14cb805801d8b528d2a11fd9",
+          "engines": { "tokenMonitor": ">=0.80.0" },
+          "changelog": "Cache-hit card now shows rolling-window statistics (new separate cacheWindowMinutes setting, default 360 = 6h, 0 = lifetime cumulative); recommended to match ttftWindowMinutes for side-by-side comparison."
+        },
+        {
           "version": "1.2.0",
           "types": ["widget", "page"],
           "url": "https://raw.githubusercontent.com/sawaichi9527/token-monitor-gufo-plugin/main/dist/gufo-monitor-1.2.0.tmplugin",

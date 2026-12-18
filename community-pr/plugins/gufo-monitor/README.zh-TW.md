@@ -9,7 +9,7 @@ gufo 不在 Token Monitor 內建收集器清單裡，本外掛補上這個缺口
 - **解碼／預填 tok/s** — EMA 平滑即時速率＋物理合理性钳制；三態 idle 語義（live → 冻結最後值 → 0）；
 - **佇列深度** — `llamacpp:requests_deferred` ＋ in-flight 件數；
 - **首字延遲 ms** — gufo histogram 的滾動窗口 mean、p50、p95、p99（可設，預設 6 小時；0 = 全生命週期累計；空格對齊欄位）；
-- **快取命中 %** — 累計 prefix-cache 命中率（一位小數）；
+- **快取命中 %** — 滾動窗口 prefix-cache 命中率（一位小數；可設，預設 6 小時；0 = 全生命週期累計）；
 - **工作槽** — active/total session 與每 slot 已生成 token 明細；
 - **自適應輪詢** — idle 間隔可設；偵測到活動立即切 1s；活動停止後 fast 轮询维持約 idle 間隔秒数再步降；
 - **Self-ingest** — 可選把虛擬裝置記錄 POST 到 Token Monitor hub，讓原生 TOTAL TOKENS 纳入 gufo 引擎用量；
